@@ -254,6 +254,36 @@ async function injectIntoOpenTabs(domain) {
   }
 }
 
+/** Extract the bare domain from a "*://host/*" match pattern (strips "www."). */
+function domainFromPattern(pattern) {
+  const m = /^\*:\/\/([^/]+)\/\*$/.exec(pattern || "");
+  if (!m) return null;
+  return m[1].replace(/^www\./, "") || null;
+}
+
+/**
+ * Commit a pending add once its host permission is in place: move it from the
+ * `pending` map into `limits`, register the renderer, and inject into open tabs.
+ * Idempotent — a no-op if the domain isn't pending (already finalized). This is
+ * the single path that completes an add, reached both from the popup (when it
+ * survives the prompt) and from the permissions.onAdded event (when it doesn't).
+ */
+async function finalizePending(domain) {
+  const data = await getStorage(["pending", "limits"]);
+  const pending = data.pending || {};
+  if (pending[domain] == null) return false;
+
+  const limits = data.limits || {};
+  limits[domain] = pending[domain];
+  delete pending[domain];
+  await setStorage({ limits, pending });
+
+  await registerForDomain(domain);
+  await injectIntoOpenTabs(domain);
+  await updateTracking();
+  return true;
+}
+
 /**
  * Rebuild all per-domain content-script registrations from the current limits.
  * Run on install/startup so registrations match the stored limits (and are
@@ -355,15 +385,29 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   }
 });
 
-// Messages from the popup: (de)activate a domain as its limit is added/removed.
+// A host permission being granted (e.g. the popup closed when its prompt
+// appeared) finalizes the corresponding pending add here, independent of the
+// popup's lifecycle. This is what fixes adds silently dropping when the popup
+// closes behind Chrome's permission bubble.
+chrome.permissions.onAdded.addListener(async (perms) => {
+  const origins = (perms && perms.origins) || [];
+  const domains = new Set();
+  for (const o of origins) {
+    const d = domainFromPattern(o);
+    if (d) domains.add(d);
+  }
+  for (const d of domains) {
+    await finalizePending(d);
+  }
+});
+
+// Messages from the popup: finalize an add (when the popup survived its prompt)
+// or tear a domain down on delete.
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.action) return;
-  if (msg.action === "REGISTER_DOMAIN" && msg.domain) {
+  if (msg.action === "FINALIZE_DOMAIN" && msg.domain) {
     (async () => {
-      await registerForDomain(msg.domain);
-      await injectIntoOpenTabs(msg.domain);
-      // The freshly-activated domain may already be over budget today.
-      await updateTracking();
+      await finalizePending(msg.domain);
       sendResponse({ ok: true });
     })();
     return true; // keep the message channel open for the async response

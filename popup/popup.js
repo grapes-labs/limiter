@@ -213,6 +213,15 @@
       return;
     }
 
+    const seconds = minutes * 60;
+
+    // Stash a "pending" record BEFORE prompting. Requesting a host permission
+    // from a popup closes the popup on most platforms, which tears this function
+    // down before the limit can be saved. With the pending record persisted, the
+    // service worker finalizes the add from its permissions.onAdded handler the
+    // moment the user clicks Allow — even though this popup is already gone.
+    await setPending(domain, seconds);
+
     // Request host access for just this domain. Must happen in direct response
     // to the user's click/Enter, so it stays inside addLimit.
     let granted = false;
@@ -223,26 +232,53 @@
     } catch (e) {
       console.warn("Limiter popup: permission request failed", e);
     }
+
+    // Reaching this point means the popup survived the prompt (e.g. the
+    // permission was already granted, so no bubble appeared). Finalize now so
+    // the list updates immediately; if the popup had closed instead, the worker
+    // would have finalized via permissions.onAdded.
     if (!granted) {
+      await clearPending(domain);
       showError("Permission is needed to limit " + domain + ".");
       return;
     }
 
-    const { limits } = await load();
-    limits[domain] = minutes * 60;
-    await saveLimits(limits);
-
-    // Ask the worker to activate the void renderer for this domain.
     try {
-      await chrome.runtime.sendMessage({ action: "REGISTER_DOMAIN", domain });
+      // Wait for the worker to commit the limit + register the renderer, so the
+      // re-render below reflects it.
+      await chrome.runtime.sendMessage({ action: "FINALIZE_DOMAIN", domain });
     } catch (e) {
-      /* worker will also register on next startup via syncContentScripts */
+      /* worker will also finalize via permissions.onAdded / startup sync */
     }
 
     newDomainEl.value = "";
     newMinutesEl.value = "";
     newDomainEl.focus();
     render();
+  }
+
+  // -- pending-add helpers --------------------------------------------------
+
+  async function setPending(domain, seconds) {
+    try {
+      const { pending } = await chrome.storage.local.get("pending");
+      const p = pending || {};
+      p[domain] = seconds;
+      await chrome.storage.local.set({ pending: p });
+    } catch (e) {
+      console.warn("Limiter popup: setPending failed", e);
+    }
+  }
+
+  async function clearPending(domain) {
+    try {
+      const { pending } = await chrome.storage.local.get("pending");
+      const p = pending || {};
+      delete p[domain];
+      await chrome.storage.local.set({ pending: p });
+    } catch (e) {
+      /* non-fatal */
+    }
   }
 
   // -- version label (kept in sync with the manifest) ----------------------
