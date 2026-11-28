@@ -1,0 +1,24 @@
+# IDE / editor
+.idea/
+.vscode/
+
+# Claude Code local settings
+.claude/
+
+# Build output / packaged zips
+dist/
+*.zip
+
+# Store submission & marketing assets (kept out of the public repo)
+store/
+
+# Unused source art (manifest references assets/icon16|48|128.png)
+assets/icon.png
+
+# Raw screenshot captures (processed versions live in store/ and docs/)
+/screenshot.png
+/screenshot-2.png
+
+# OS cruft
+Thumbs.db
+.DS_Store

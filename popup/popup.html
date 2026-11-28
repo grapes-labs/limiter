@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Limiter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <span class="logo-dot"></span>
+      <h1>Limiter</h1>
+    </header>
+
+    <main id="list" class="list">
+      <!-- rows injected by popup.js -->
+    </main>
+
+    <div id="empty" class="empty" hidden>
+      <p>No limits yet.</p>
+      <p class="empty-sub">Add a domain below to begin.</p>
+    </div>
+
+    <footer class="footer">
+      <div class="add-row">
+        <input
+          id="newDomain"
+          class="input domain-input"
+          type="text"
+          placeholder="youtube.com"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <input
+          id="newMinutes"
+          class="input minutes-input"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="min"
+        />
+        <button id="addBtn" class="add-btn" title="Add limit">+</button>
+      </div>
+      <div id="error" class="error" hidden></div>
+    </footer>
+
+    <div class="meta-footer">
+      <span id="version" class="version"></span>
+      <a
+        id="reportBtn"
+        class="report-btn"
+        href="https://github.com/grapes-labs/limiter/issues"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Report an issue on GitHub"
+        >Report an issue</a
+      >
+    </div>
+
+    <script src="../utils/time.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

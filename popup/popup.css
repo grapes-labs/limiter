@@ -1,0 +1,272 @@
+:root {
+  --bg: #0d0d0f;
+  --panel: #16161a;
+  --panel-hover: #1d1d22;
+  --border: #26262c;
+  --text: #e8e8ea;
+  --muted: #7a7a82;
+  --blue: #3b82f6;
+  --red: #ef4444;
+  --accent: #8b5cf6;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: 340px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+}
+
+/* Header ------------------------------------------------------------------ */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #000 38%, var(--accent) 52%, #ff7a3c 66%, transparent 78%);
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.6);
+}
+
+.header h1 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* List -------------------------------------------------------------------- */
+.list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.row {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 12px 14px;
+  margin-bottom: 8px;
+  transition: background 0.15s ease;
+}
+
+.row:hover {
+  background: var(--panel-hover);
+}
+
+.row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.row-domain {
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.row-domain .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warn-icon {
+  color: var(--red);
+  font-size: 13px;
+}
+
+.row-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.usage {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.usage.over {
+  color: var(--red);
+}
+
+.delete-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.delete-btn:hover {
+  color: var(--red);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+/* Progress bar ------------------------------------------------------------ */
+.bar {
+  margin-top: 10px;
+  height: 6px;
+  background: #000;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--blue);
+  transition: width 0.25s ease;
+}
+
+.bar-fill.over {
+  background: var(--red);
+}
+
+/* Inline edit ------------------------------------------------------------- */
+.edit-input {
+  width: 60px;
+  background: #000;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  padding: 2px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Empty state ------------------------------------------------------------- */
+.empty {
+  padding: 36px 18px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.empty p {
+  margin-bottom: 4px;
+}
+
+.empty-sub {
+  font-size: 12px;
+  color: #55555c;
+}
+
+/* Footer ------------------------------------------------------------------ */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 12px;
+}
+
+.add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 8px 10px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--accent);
+}
+
+.domain-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.minutes-input {
+  width: 64px;
+  text-align: center;
+}
+
+/* Hide number input spinners */
+.minutes-input::-webkit-outer-spin-button,
+.minutes-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.add-btn {
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  width: 40px;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+.add-btn:hover {
+  filter: brightness(1.15);
+}
+
+.error {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--red);
+}
+
+/* Meta footer (version + report) ------------------------------------------ */
+.meta-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.version {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-btn {
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.report-btn:hover {
+  color: var(--text);
+  background: var(--panel-hover);
+}
