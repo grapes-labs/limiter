@@ -61,6 +61,16 @@
     }
   }
 
+  /**
+   * Match patterns for a bare domain, covering the apex and its "www." form.
+   * Used for both optional host-permission requests and dynamic content-script
+   * registration so a limit on "youtube.com" also governs "www.youtube.com"
+   * (which parseDomain collapses to the same domain).
+   */
+  function matchPatterns(domain) {
+    return ["*://" + domain + "/*", "*://www." + domain + "/*"];
+  }
+
   /** Format seconds as "45m" or "1h 12m". */
   function formatDuration(seconds) {
     const totalMinutes = Math.round((Number(seconds) || 0) / 60);
@@ -78,6 +88,7 @@
     formatCountdown,
     parseDomain,
     formatDuration,
+    matchPatterns,
   };
 
   global.LimiterTime = api;

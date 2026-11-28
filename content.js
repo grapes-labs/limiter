@@ -15,6 +15,12 @@
   // Only act on the top-level page, never inside iframes.
   if (window.top !== window.self) return;
 
+  // Guard against running twice: the script can arrive both via dynamic
+  // registration (on navigation) and via executeScript (into an already-open
+  // tab when a limit is first added).
+  if (window.__limiterLoaded__) return;
+  window.__limiterLoaded__ = true;
+
   const T = globalThis.LimiterTime;
   if (!T) return;
 

@@ -178,6 +178,12 @@
     const { limits } = await load();
     delete limits[domain];
     await saveLimits(limits);
+    // Tear down the content script and release the host permission.
+    try {
+      await chrome.runtime.sendMessage({ action: "UNREGISTER_DOMAIN", domain });
+    } catch (e) {
+      /* non-fatal — limit is already removed from storage */
+    }
     render();
   }
 
@@ -207,9 +213,31 @@
       return;
     }
 
+    // Request host access for just this domain. Must happen in direct response
+    // to the user's click/Enter, so it stays inside addLimit.
+    let granted = false;
+    try {
+      granted = await chrome.permissions.request({
+        origins: T.matchPatterns(domain),
+      });
+    } catch (e) {
+      console.warn("Limiter popup: permission request failed", e);
+    }
+    if (!granted) {
+      showError("Permission is needed to limit " + domain + ".");
+      return;
+    }
+
     const { limits } = await load();
     limits[domain] = minutes * 60;
     await saveLimits(limits);
+
+    // Ask the worker to activate the void renderer for this domain.
+    try {
+      await chrome.runtime.sendMessage({ action: "REGISTER_DOMAIN", domain });
+    } catch (e) {
+      /* worker will also register on next startup via syncContentScripts */
+    }
 
     newDomainEl.value = "";
     newMinutesEl.value = "";

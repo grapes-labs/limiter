@@ -64,11 +64,11 @@ computer using the browser's built-in <code>chrome.storage.local</code> API:</p>
 
 <h2>Why Limiter needs its permissions</h2>
 <ul>
-  <li><strong>Host access to all sites (<code>&lt;all_urls&gt;</code>)</strong>
-  and the <strong>content script</strong> are required because a limit can apply
-  to any website you choose, and the extension must be able to detect — on any
-  page — when a limited domain has gone over budget and then display the void
-  screen there.</li>
+  <li><strong>Per-site access</strong> is requested only for the specific
+  websites you choose to limit, and only at the moment you add each limit.
+  Limiter uses it — together with the content script it then runs on those
+  sites — to display the "time's up" void screen. It does not request access to
+  all sites.</li>
   <li><strong><code>tabs</code></strong> lets Limiter see which site is in the
   active tab so it can count time against the correct domain and show the void
   on the right pages.</li>

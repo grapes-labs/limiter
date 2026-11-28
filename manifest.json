@@ -3,19 +3,11 @@
   "name": "Limiter",
   "version": "1.0.0",
   "description": "Set a daily time budget per website. When it runs out, a black hole swallows the page until midnight resets your day.",
-  "permissions": ["tabs", "storage", "idle", "alarms"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": ["tabs", "storage", "idle", "alarms", "scripting"],
+  "optional_host_permissions": ["*://*/*"],
   "background": {
     "service_worker": "background.js"
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["utils/time.js", "content.js"],
-      "run_at": "document_start",
-      "all_frames": false
-    }
-  ],
   "action": {
     "default_popup": "popup/popup.html",
     "default_icon": {

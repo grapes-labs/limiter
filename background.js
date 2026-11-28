@@ -168,6 +168,116 @@ async function messageDomainTabs(domain, action) {
 }
 
 // ---------------------------------------------------------------------------
+// Dynamic content scripts
+//
+// The extension no longer declares a static <all_urls> content script or host
+// permission. Instead, when the user adds a limit for a domain the popup
+// requests host access for just that domain (a user gesture), and the worker
+// registers the void renderer for it here. This keeps the extension's access
+// scoped to exactly the sites the user chose to limit.
+// ---------------------------------------------------------------------------
+
+const CS_PREFIX = "limiter-"; // registered content-script id prefix
+const CS_FILES = ["utils/time.js", "content.js"];
+
+/** Register the content script for one domain, if we hold its host permission. */
+async function registerForDomain(domain) {
+  if (!chrome.scripting || !chrome.scripting.registerContentScripts) return;
+  const origins = T.matchPatterns(domain);
+  let granted = false;
+  try {
+    granted = await chrome.permissions.contains({ origins });
+  } catch (e) {
+    /* treat as not granted */
+  }
+  if (!granted) return;
+
+  const id = CS_PREFIX + domain;
+  try {
+    // Replace any existing registration so re-adds don't throw on duplicate id.
+    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+    if (existing && existing.length) {
+      await chrome.scripting.unregisterContentScripts({ ids: [id] });
+    }
+    await chrome.scripting.registerContentScripts([
+      {
+        id,
+        matches: origins,
+        js: CS_FILES,
+        runAt: "document_start",
+        allFrames: false,
+        persistAcrossSessions: false,
+      },
+    ]);
+  } catch (e) {
+    console.warn("Limiter: registerForDomain failed", domain, e);
+  }
+}
+
+/** Unregister a domain's content script and drop its host permission. */
+async function unregisterForDomain(domain) {
+  const id = CS_PREFIX + domain;
+  try {
+    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+    if (existing && existing.length) {
+      await chrome.scripting.unregisterContentScripts({ ids: [id] });
+    }
+  } catch (e) {
+    console.warn("Limiter: unregisterForDomain failed", domain, e);
+  }
+  try {
+    await chrome.permissions.remove({ origins: T.matchPatterns(domain) });
+  } catch (e) {
+    /* permission may already be gone — ignore */
+  }
+}
+
+/** Inject the content script into already-open tabs of a domain (no reload). */
+async function injectIntoOpenTabs(domain) {
+  if (!chrome.scripting || !chrome.scripting.executeScript) return;
+  try {
+    const tabs = await chrome.tabs.query({});
+    for (const tab of tabs) {
+      if (!tab.id || !tab.url) continue;
+      if (T.parseDomain(tab.url) !== domain) continue;
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          files: CS_FILES,
+        });
+      } catch (e) {
+        /* restricted page (chrome://, store, etc.) — ignore */
+      }
+    }
+  } catch (e) {
+    console.warn("Limiter: injectIntoOpenTabs failed", e);
+  }
+}
+
+/**
+ * Rebuild all per-domain content-script registrations from the current limits.
+ * Run on install/startup so registrations match the stored limits (and are
+ * skipped for any domain whose host permission the user has since revoked).
+ */
+async function syncContentScripts() {
+  if (!chrome.scripting || !chrome.scripting.getRegisteredContentScripts) return;
+  try {
+    const existing = await chrome.scripting.getRegisteredContentScripts();
+    const ids = (existing || [])
+      .filter((s) => s.id.startsWith(CS_PREFIX))
+      .map((s) => s.id);
+    if (ids.length) await chrome.scripting.unregisterContentScripts({ ids });
+  } catch (e) {
+    console.warn("Limiter: clearing content scripts failed", e);
+  }
+  const data = await getStorage("limits");
+  const limits = data.limits || {};
+  for (const domain of Object.keys(limits)) {
+    await registerForDomain(domain);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Midnight reset
 // ---------------------------------------------------------------------------
 
@@ -226,6 +336,7 @@ async function setup() {
     console.warn("Limiter: setDetectionInterval failed", e);
   }
   await pruneOldUsage();
+  await syncContentScripts();
   scheduleFlush();
   scheduleMidnight();
   await updateTracking();
@@ -241,6 +352,28 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   } else if (alarm.name === ALARM_MIDNIGHT) {
     await midnightReset();
     scheduleMidnight();
+  }
+});
+
+// Messages from the popup: (de)activate a domain as its limit is added/removed.
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || !msg.action) return;
+  if (msg.action === "REGISTER_DOMAIN" && msg.domain) {
+    (async () => {
+      await registerForDomain(msg.domain);
+      await injectIntoOpenTabs(msg.domain);
+      // The freshly-activated domain may already be over budget today.
+      await updateTracking();
+      sendResponse({ ok: true });
+    })();
+    return true; // keep the message channel open for the async response
+  }
+  if (msg.action === "UNREGISTER_DOMAIN" && msg.domain) {
+    (async () => {
+      await unregisterForDomain(msg.domain);
+      sendResponse({ ok: true });
+    })();
+    return true;
   }
 });
 
