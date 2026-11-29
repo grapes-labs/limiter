@@ -12,6 +12,8 @@ and the site returns.
 A greyed-out "blocked" page is easy to ignore. A page being swallowed by a black
 hole is not.
 
+**[Get Limiter on the Chrome Web Store](https://chromewebstore.google.com/detail/pkfpgkdgkohjbfcmfgndicepmhhellgm)**
+
 ![The void screen](docs/screenshot-void.png)
 
 ![Popup control panel](docs/screenshot-popup.png)
@@ -28,7 +30,7 @@ hole is not.
 
 ## Getting started
 
-1. Install Limiter from the Chrome Web Store *(link coming soon)*.
+1. Install Limiter from the [Chrome Web Store](https://chromewebstore.google.com/detail/pkfpgkdgkohjbfcmfgndicepmhhellgm).
 2. Click the Limiter icon in your toolbar, then add a site (e.g. `youtube.com`)
    and a daily budget in minutes.
 3. Browse as usual. When your time is up, the void takes over.
