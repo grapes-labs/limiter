@@ -51,3 +51,9 @@ Read the full [Privacy Policy](https://grapes-labs.github.io/limiter/privacy-pol
 ## Support
 
 Found a bug or have an idea? [Open an issue](https://github.com/grapes-labs/limiter/issues).
+
+## License
+
+Copyright (C) 2026 Hoa Nguyen
+
+Limiter is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License v3.0](LICENSE).
